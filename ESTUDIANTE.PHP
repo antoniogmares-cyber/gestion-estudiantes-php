@@ -1,31 +1,33 @@
 <?php
 
+require_once "Materia.php";
+
 /**
- * Clase Estudiante
- * Representa a un estudiante: sus datos (atributos) y lo que puede hacer (métodos).
- * Autor: Antonio de Jesús Guevara Mares
+ * Clase Estudiante (CLASE BASE / CLASE PADRE)
+ * ---------------------------------------------------
+ * Esta es la clase base de la que van a heredar las clases
+ * derivadas EstudianteRegular y EstudianteBecado.
+ *
+ * Contiene los atributos y métodos que COMPARTEN todos los
+ * tipos de estudiante: nombre, matrícula, carrera y su lista
+ * de materias. Las clases hijas van a reutilizar estos
+ * atributos y métodos por medio de la herencia (extends),
+ * en lugar de tener que volver a escribirlos.
  */
 class Estudiante
 {
-    // ----- Atributos: los datos que guarda cada estudiante -----
-    private string $matricula;
-    private string $nombre;
-    private float $promedio;
-    private int $materiasInscritas;
+    // Atributos protegidos: "protected" (no "private") para que
+    // las clases derivadas puedan acceder a ellos directamente.
+    protected string $nombre;
+    protected string $matricula;
+    protected string $carrera;
+    protected array $materias = []; // arreglo de objetos Materia
 
-    // ----- Constructor: se ejecuta al crear un nuevo estudiante -----
-    public function __construct(string $matricula, string $nombre, float $promedio)
+    public function __construct(string $nombre, string $matricula, string $carrera)
     {
-        $this->matricula = $matricula;
         $this->nombre = $nombre;
-        $this->promedio = $promedio;
-        $this->materiasInscritas = 0; // empieza en 0 al crearse
-    }
-
-    // ----- Getters: para leer los datos de un estudiante desde afuera -----
-    public function getMatricula(): string
-    {
-        return $this->matricula;
+        $this->matricula = $matricula;
+        $this->carrera = $carrera;
     }
 
     public function getNombre(): string
@@ -33,48 +35,59 @@ class Estudiante
         return $this->nombre;
     }
 
-    public function getPromedio(): float
+    public function getMatricula(): string
     {
-        return $this->promedio;
+        return $this->matricula;
     }
 
-    public function getMateriasInscritas(): int
+    public function getCarrera(): string
     {
-        return $this->materiasInscritas;
+        return $this->carrera;
     }
 
-    // ----- Setter: para cambiar el promedio, con validación -----
-    public function setPromedio(float $promedio): void
+    /**
+     * Agrega una materia a la lista del estudiante.
+     * Método reutilizado tal cual por todas las clases hijas.
+     */
+    public function agregarMateria(Materia $materia): void
     {
-        if ($promedio >= 0.0 && $promedio <= 100.0) {
-            $this->promedio = $promedio;
-        } else {
-            echo "Promedio inválido. Debe estar entre 0 y 100." . PHP_EOL;
+        $this->materias[] = $materia;
+    }
+
+    /**
+     * Calcula el promedio de calificaciones del estudiante.
+     * Método reutilizado tal cual por todas las clases hijas.
+     */
+    public function calcularPromedio(): float
+    {
+        if (count($this->materias) === 0) {
+            return 0.0;
         }
+        $suma = 0.0;
+        foreach ($this->materias as $materia) {
+            $suma += $materia->getCalificacion();
+        }
+        return $suma / count($this->materias);
     }
 
-    // ----- Método: inscribe una materia y avisa en pantalla -----
-    public function inscribirMateria(Materia $materia): void
+    /**
+     * Muestra la información general del estudiante.
+     * Las clases hijas SOBRESCRIBEN este método (con la palabra
+     * reservada "override" implícita en PHP al declarar el mismo
+     * nombre de método) para agregar su información particular,
+     * pero llaman primero a parent::mostrarInformacion() para
+     * reutilizar esta parte en lugar de repetirla.
+     */
+    public function mostrarInformacion(): string
     {
-        $this->materiasInscritas++;
-        echo $this->nombre . " se inscribió en: " . $materia->getNombreMateria() . PHP_EOL;
-    }
-
-    // ----- Método: dice si el estudiante va bien (promedio >= 70) -----
-    public function estaRegular(): bool
-    {
-        return $this->promedio >= 70.0;
-    }
-
-    // ----- Método: imprime toda la información del estudiante -----
-    public function mostrarInformacion(): void
-    {
-        echo "------------------------------------" . PHP_EOL;
-        echo "Matrícula: " . $this->matricula . PHP_EOL;
-        echo "Nombre: " . $this->nombre . PHP_EOL;
-        echo "Promedio: " . $this->promedio . PHP_EOL;
-        echo "Materias inscritas: " . $this->materiasInscritas . PHP_EOL;
-        echo "Estado: " . ($this->estaRegular() ? "Regular" : "Irregular") . PHP_EOL;
-        echo "------------------------------------" . PHP_EOL;
+        $info = "Estudiante: {$this->nombre}\n";
+        $info .= "Matrícula: {$this->matricula}\n";
+        $info .= "Carrera: {$this->carrera}\n";
+        $info .= "Promedio general: " . number_format($this->calcularPromedio(), 1) . "\n";
+        $info .= "Materias inscritas:\n";
+        foreach ($this->materias as $materia) {
+            $info .= $materia->mostrarInformacion() . "\n";
+        }
+        return $info;
     }
 }
